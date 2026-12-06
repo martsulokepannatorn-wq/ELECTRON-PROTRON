@@ -4,6 +4,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+ <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ELECTRON + PROTON">
 <meta name="theme-color" content="#050816">
 
@@ -495,6 +496,44 @@ setTarget("E");refresh();ttsStatus();
     navigator.serviceWorker.register("service-worker.js");
   }
 </script>
- 
+ <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+  import {
+    initializeAppCheck,
+    ReCaptchaEnterpriseProvider
+  } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js";
+  import {
+    getAI,
+    getGenerativeModel,
+    GoogleAIBackend
+  } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js";
+
+  const firebaseConfig = {
+ apiKey: "AIzaSyDpGRweRnmCKw5zMB6Licu5Tp-qbU5gqYQ",
+  authDomain: "electron-proton.firebaseapp.com",
+  projectId: "electron-proton",
+  storageBucket: "electron-proton.firebasestorage.app",
+  messagingSenderId: "708915596132",
+  appId: "1:708915596132:web:a4370be180df8c23e34871",
+  measurementId: "G-8C5K1V0BE7"
+  };
+
+  const app = initializeApp(firebaseConfig);
+
+  initializeAppCheck(app, {
+    provider: new ReCaptchaEnterpriseProvider("6LdzUUAuAAAAAEBhqTTjCuQo2YNfuIKMEKY8NGza"),
+    isTokenAutoRefreshEnabled: true
+  });
+
+  const ai = getAI(app, { backend: new GoogleAIBackend() });
+  const model = getGenerativeModel(ai, { model: "gemini-4-hydrogen" });
+
+  window.EP_GEMINI = async function(prompt) {
+    const result = await model.generateContent(prompt);
+    return result.response.text();
+  };
+
+  console.log("ELECTRON + PROTON Gemini ready");
+</script>
 </body>
 </html>
