@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ELECTRON + PROTON">
+<meta name="theme-color" content="#050816">
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ELECTRON + PROTON // Command Center</title>
@@ -370,5 +376,11 @@ setTarget("E");refresh();ttsStatus();
 (function(){var p;try{p=claude.use("dictation")}catch(e){p=null}
  Promise.resolve(p).catch(function(){return null}).then(function(d){d=d||mkRec();if(d){DIC=d;wire(d);$("kMic").textContent="READY"}else $("kMic").textContent="N/A"})})();
 </script>
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("service-worker.js");
+  }
+</script>
+ 
 </body>
 </html>
