@@ -116,6 +116,120 @@ button.primary{background:linear-gradient(90deg,var(--blue),var(--cyan));color:#
 .particle{position:fixed;width:3px;height:3px;border-radius:50%;background:var(--cyan);pointer-events:none}
 @media (max-width:1100px){.app{grid-template-columns:minmax(200px,230px) 1fr}.rightcol{display:none}}
 @media (max-width:760px){html,body{overflow:auto}.app{height:auto;grid-template-columns:1fr}.cores{grid-template-columns:1fr 1fr}#tx{min-height:50vh}.leftcol{order:2}header .pill{display:none}}
+ .app {
+  display: grid;
+}
+
+/* =================================
+   ELECTRON + PROTON
+   RESPONSIVE DESIGN
+================================= */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  overflow-x: hidden;
+}
+
+img, video, canvas {
+  max-width: 100%;
+  height: auto;
+}
+
+/* TABLET */
+@media (max-width: 1100px) {
+  .app {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rightcol {
+    display: none;
+  }
+}
+
+/* MOBILE */
+@media (max-width: 760px) {
+
+  html, body {
+    min-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  body {
+    padding:
+      max(10px, env(safe-area-inset-top))
+      12px
+      max(10px, env(safe-area-inset-bottom));
+  }
+
+  .app {
+    display: grid;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .leftcol,
+  .maincol,
+  .rightcol {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .cores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  #tx {
+    width: 100%;
+    min-height: 300px;
+  }
+
+  header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  button, input, select, textarea {
+    max-width: 100%;
+    font-size: 16px;
+  }
+
+  .leftcol {
+    order: 2;
+  }
+}
+
+/* SMALL PHONES */
+@media (max-width: 380px) {
+  .cores {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+}
+
 </style>
 </head>
 <body>
