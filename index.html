@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ELECTRON + PROTON // Command Center</title>
+<style>
+:root{--bg:#050914;--blue:#2f8cff;--cyan:#37d8ff;--red:#d7263d;--tx:#eef3fb;--mu:#7d8ba3;--ln:rgba(120,160,220,.14);--glass:linear-gradient(160deg,rgba(18,26,48,.62),rgba(8,12,24,.5));color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13px/1.5 "Sarabun","Noto Sans Thai",ui-monospace,Menlo,sans-serif;overflow:hidden}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 25% 35%,rgba(215,38,61,.10),transparent 55%),radial-gradient(ellipse at 75% 35%,rgba(55,216,255,.09),transparent 55%);pointer-events:none}
+#grid{position:fixed;inset:0;background:linear-gradient(var(--ln) 1px,transparent 1px) 0 0/56px 56px,linear-gradient(90deg,var(--ln) 1px,transparent 1px) 0 0/56px 56px;opacity:.35;mask-image:radial-gradient(ellipse at center,#000 35%,transparent 85%);pointer-events:none}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.app{position:relative;height:100%;display:grid;grid-template-columns:minmax(220px,270px) 1fr minmax(220px,270px);grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:12px 16px}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 4px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:3px;font-size:14px}
+.brand .dual{width:22px;height:22px;border-radius:50%;background:conic-gradient(var(--red),var(--cyan),var(--red));box-shadow:0 0 12px rgba(55,216,255,.25)}
+.brand span.sep{color:var(--mu);font-weight:400}
+.pill{font-size:11px;letter-spacing:2px;padding:5px 10px;border:1px solid var(--ln);border-radius:999px;color:var(--mu);background:rgba(255,255,255,.03)}
+.pill b{color:#5ef0a6;font-weight:600}
+.hright{display:flex;gap:10px;align-items:center;color:var(--mu);font-variant-numeric:tabular-nums}
+.hright #clock{color:var(--tx)}
+.panel{background:var(--glass);border:1px solid var(--ln);border-radius:16px;padding:14px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);min-height:0;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.panel h4{margin:0 0 10px;font-size:10.5px;letter-spacing:2.5px;color:var(--mu);font-weight:600;text-transform:uppercase}
+.meter{margin:8px 0}.meter .row{display:flex;justify-content:space-between;color:var(--mu);font-size:11.5px}
+.bar{height:4px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan));transition:width .8s}
+canvas.spark{width:100%;height:50px;display:block;margin-top:8px}
+.kv{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:12px}
+.kv span:first-child{color:var(--mu)}
+.kv b{font-weight:600;color:var(--tx)}
+.ai-status{display:flex;align-items:center;gap:8px;padding:6px 0}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mu)}
+.ai-status.E .dot{background:var(--red);box-shadow:0 0 8px var(--red)}
+.ai-status.P .dot{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.ai-status .lab{flex:1;font-size:12px}
+.ai-status .st{font-size:10.5px;letter-spacing:1.5px;color:var(--mu)}
+.qc{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qc button{font-size:12px;padding:10px 8px}
+main{min-height:0;display:flex;flex-direction:column;gap:12px}
+.cores{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:0 0 auto}
+.card{--c:var(--red);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--glass);border:1px solid color-mix(in srgb,var(--c) 28%,transparent);border-radius:18px;padding:12px 10px 10px;cursor:pointer;transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .3s;min-height:0;overflow:hidden;backdrop-filter:blur(14px)}
+.card.p{--c:var(--cyan)}
+.card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--c) 55%,transparent)}
+.card.sel{border-color:var(--c);box-shadow:0 0 30px color-mix(in srgb,var(--c) 16%,transparent)}
+.card::after{content:"";position:absolute;inset:0;border-radius:18px;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.06) 50%,transparent 60%);transform:translateX(-100%);animation:glint 6s ease-in-out infinite;pointer-events:none}
+@keyframes glint{0%,60%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.head{display:flex;align-items:center;gap:8px;width:100%;justify-content:space-between}
+.ava{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:700;font-size:13px;color:#06080f;background:var(--c);box-shadow:0 0 12px color-mix(in srgb,var(--c) 40%,transparent)}
+.nm{font-weight:700;letter-spacing:3px;color:var(--c);font-size:12px}
+.role{color:var(--mu);font-size:10px;letter-spacing:1px}
+.sb{font-size:10.5px;letter-spacing:2px;color:var(--mu)}
+.core{position:relative;width:min(30vh,220px);height:min(30vh,220px)}
+.core svg{width:100%;height:100%;overflow:visible}
+.ring{fill:none;stroke:var(--c);stroke-linecap:round}
+.spin{transform-box:fill-box;transform-origin:center;animation:spin 18s linear infinite}
+.rev{animation-direction:reverse;animation-duration:10s}
+.slow{animation-duration:34s}
+.flow{fill:none;stroke:var(--c);stroke-width:3;stroke-linecap:round;stroke-dasharray:22 300;animation:flow 3s linear infinite;opacity:.9}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flow{to{stroke-dashoffset:-322}}
+.core text{fill:var(--tx);font:700 10.5px ui-monospace,Menlo,monospace;letter-spacing:3px;text-anchor:middle}
+.core .sub{fill:var(--mu);font-size:7.5px;letter-spacing:2px}
+/* ELECTRON: reactor */
+.card[data-s=listening] .spin{animation-duration:4s}
+.card[data-s=thinking] .flow{animation-duration:.8s}
+.card[data-s=thinking] .ring{animation:pulse .9s ease-in-out infinite}
+.card[data-s=speaking] .disc{animation:pulse .5s ease-in-out infinite}
+.card[data-s=processing] .spin{animation-duration:2.2s}
+@keyframes pulse{50%{opacity:.35}}
+/* PROTON: holographic */
+.card.p .core svg{transform:none;filter:drop-shadow(0 0 8px rgba(55,216,255,.35))}
+.card.p .core::before{content:"";position:absolute;inset:8%;border-radius:50%;background:radial-gradient(circle,rgba(55,216,255,.22),transparent 70%);animation:holo 3.2s ease-in-out infinite;pointer-events:none}
+.card.p .core::after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-linear-gradient(0deg,rgba(255,255,255,.06) 0 1px,transparent 1px 4px);-webkit-mask:radial-gradient(circle,#000 55%,transparent 72%);mask:radial-gradient(circle,#000 55%,transparent 72%);pointer-events:none}
+@keyframes holo{50%{opacity:.5;transform:scale(.96)}}
+.card.p .ring{animation:flick 6s steps(1,end) infinite}
+.card.p .spin{animation-duration:24s}
+.card.p .rev{animation-duration:7s}
+.card.p[data-s=listening] .spin{animation-duration:4s}
+.card.p[data-s=thinking] .flow{animation-duration:.6s}
+.card.p[data-s=speaking] .disc{animation:pulse .4s ease-in-out infinite}
+@keyframes flick{0%,93%,100%{opacity:1}95%{opacity:.4}97%{opacity:.9}}
+.wave{width:90%;height:30px}
+.card .sub-l{font-size:10.5px;color:var(--mu);letter-spacing:1px}
+#tx{min-height:0;overflow-y:auto;background:rgba(8,12,24,.5);border:1px solid var(--ln);border-radius:16px;padding:14px;scroll-behavior:smooth}
+.msg{display:flex;gap:10px;margin:10px 0;max-width:86%;animation:in .4s ease}
+.msg.u{margin-left:auto;flex-direction:row-reverse}
+.msg .av{width:28px;height:28px;border-radius:8px;flex:none;display:grid;place-items:center;font-size:12px;font-weight:700;color:#06080f;background:var(--c,#8d99b0)}
+.msg.E{--c:var(--red)}.msg.P{--c:var(--cyan)}.msg.U{--c:#c9d2e3}.msg.sys{--c:var(--mu);max-width:100%;justify-content:center;font-size:11px;color:var(--mu)}
+.msg .bub{background:rgba(255,255,255,.035);border:1px solid color-mix(in srgb,var(--c) 22%,transparent);border-radius:12px;padding:8px 12px;min-width:0}
+.msg .tag{display:block;font-size:10px;letter-spacing:2px;color:var(--c);font-weight:700;margin-bottom:2px}
+.msg .body{white-space:pre-wrap;color:var(--tx);word-break:break-word}
+.msg .body.live::after{content:"▍";color:var(--c);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.composer{display:flex;gap:8px;align-items:center;background:rgba(8,12,24,.7);border:1px solid var(--ln);border-radius:16px;padding:8px;flex:none}
+.tgs{display:flex;gap:6px}
+input{flex:1;min-width:0;padding:11px 12px;background:transparent;border:0;color:var(--tx);font:inherit;font-size:15px;outline:none}
+button{font:inherit;cursor:pointer;color:var(--tx);background:rgba(255,255,255,.04);border:1px solid var(--ln);border-radius:10px;padding:9px 12px;transition:transform .2s,background .2s,border-color .2s,box-shadow .2s}
+button:hover{background:rgba(255,255,255,.09);transform:translateY(-1px)}
+button:active{transform:scale(.96)}
+button.E{border-color:color-mix(in srgb,var(--red) 60%,transparent);color:#ff7a88}
+button.P{border-color:color-mix(in srgb,var(--cyan) 60%,transparent);color:var(--cyan)}
+button.on{background:var(--c,var(--blue));color:#06080f;border-color:transparent;box-shadow:0 0 16px color-mix(in srgb,var(--c,var(--blue)) 35%,transparent)}
+button.primary{background:linear-gradient(90deg,var(--blue),var(--cyan));color:#06080f;border:0;font-weight:700}
+#mic{position:relative;min-width:110px;display:flex;align-items:center;gap:8px;justify-content:center;overflow:hidden}
+#mic canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.35;pointer-events:none}
+#mic span{position:relative}
+.tk{position:fixed;font:12px ui-monospace,Menlo,monospace;color:var(--cyan);text-shadow:0 0 6px rgba(55,216,255,.5);pointer-events:none;white-space:nowrap;z-index:5}
+.particle{position:fixed;width:3px;height:3px;border-radius:50%;background:var(--cyan);pointer-events:none}
+@media (max-width:1100px){.app{grid-template-columns:minmax(200px,230px) 1fr}.rightcol{display:none}}
+@media (max-width:760px){html,body{overflow:auto}.app{height:auto;grid-template-columns:1fr}.cores{grid-template-columns:1fr 1fr}#tx{min-height:50vh}.leftcol{order:2}header .pill{display:none}}
+</style>
+</head>
+<body>
+<div id="grid"></div><canvas id="fx"></canvas>
+<div class="app">
+ <header>
+  <div class="brand"><div class="dual"></div>ELECTRON <span class="sep">+</span> PROTON</div>
+  <div class="hright"><span class="pill">SYSTEM <b>ONLINE</b></span><span id="date"></span><span id="clock"></span>
+   <button id="lang" title="ภาษาการตอบ">TH</button></div>
+ </header>
+
+ <aside class="panel leftcol">
+  <h4>System Monitor</h4>
+  <div class="meter"><div class="row"><span>CPU</span><span id="vC"></span></div><div class="bar"><i id="bC"></i></div></div>
+  <div class="meter"><div class="row"><span>Memory</span><span id="vM"></span></div><div class="bar"><i id="bM"></i></div></div>
+  <div class="meter"><div class="row"><span>Network</span><span id="vN"></span></div><div class="bar"><i id="bN"></i></div></div>
+  <canvas class="spark" id="sp1"></canvas>
+  <h4 style="margin-top:14px">AI Status</h4>
+  <div class="ai-status E"><span class="dot"></span><span class="lab">ELECTRON</span><span class="st" id="sE">ONLINE</span></div>
+  <div class="ai-status P"><span class="dot"></span><span class="lab">PROTON</span><span class="st" id="sP">ONLINE</span></div>
+  <div class="kv" style="margin-top:6px"><span>ระบบรับเสียง</span><b id="kMic">--</b></div>
+  <div class="kv"><span>เสียงพูด (TTS)</span><b id="kTts">--</b></div>
+ </aside>
+
+ <main>
+  <div class="cores">
+   <div class="card" id="cardE" data-s="online" data-k="E">
+    <div class="head"><div style="display:flex;gap:8px;align-items:center"><div class="ava">E</div><div><div class="nm">ELECTRON</div><div class="role">Reactor Core · AI หลัก</div></div></div><span class="sb" id="stE">ONLINE</span></div>
+    <div class="core"><svg viewBox="0 0 220 220">
+     <circle class="disc" cx="110" cy="110" r="88" fill="color-mix(in srgb,var(--c) 8%,transparent)"/>
+     <g class="spin slow"><circle class="ring" cx="110" cy="110" r="104" stroke-width="1" stroke-dasharray="1 7" opacity=".55"/></g>
+     <g class="spin"><circle class="ring" cx="110" cy="110" r="94" stroke-width="5" stroke-dasharray="60 12 26 12" opacity=".7"/></g>
+     <g class="spin rev"><circle class="ring" cx="110" cy="110" r="80" stroke-width="2" stroke-dasharray="40 14 8 14"/></g>
+     <g class="spin"><circle class="ring" cx="110" cy="110" r="66" stroke-width="1" stroke-dasharray="2 4" opacity=".6"/></g>
+     <circle class="flow" cx="110" cy="110" r="80" pathLength="300"/>
+     <circle cx="110" cy="110" r="44" fill="none" stroke="var(--c)" stroke-width="1.5" opacity=".8"/>
+     <circle cx="110" cy="110" r="30" fill="color-mix(in srgb,var(--c) 14%,transparent)"/>
+     <text x="110" y="112">ELECTRON</text><text class="sub" x="110" y="124">REACTOR</text>
+    </svg></div>
+    <canvas class="wave" id="wE"></canvas>
+    <div class="sub-l">แตะเพื่อเลือก</div>
+   </div>
+
+   <div class="card p" id="cardP" data-s="online" data-k="P">
+    <div class="head"><div style="display:flex;gap:8px;align-items:center"><div class="ava">P</div><div><div class="nm">PROTON</div><div class="role">Holographic Core · AI หลัก</div></div></div><span class="sb" id="stP">ONLINE</span></div>
+    <div class="core"><svg viewBox="0 0 220 220">
+     <circle class="disc" cx="110" cy="110" r="88" fill="color-mix(in srgb,var(--c) 8%,transparent)"/>
+     <g class="spin"><ellipse class="ring" cx="110" cy="110" rx="100" ry="100" stroke-width="1" stroke-dasharray="4 6" opacity=".6"/></g>
+     <g class="spin rev"><ellipse class="ring" cx="110" cy="110" rx="92" ry="92" stroke-width="2" stroke-dasharray="30 10 60 10" opacity=".8"/></g>
+     <g class="spin"><ellipse class="ring" cx="110" cy="110" rx="76" ry="76" stroke-width="3" stroke-dasharray="90 40" opacity=".6"/></g>
+     <circle class="flow" cx="110" cy="110" r="76" pathLength="300"/>
+     <g class="spin slow"><circle cx="110" cy="10" r="2.5" fill="var(--c)"/><circle cx="208" cy="110" r="1.6" fill="var(--c)"/></g>
+     <g class="spin rev"><circle cx="110" cy="210" r="2" fill="var(--c)"/></g>
+     <circle cx="110" cy="110" r="38" fill="color-mix(in srgb,var(--c) 10%,transparent)" stroke="var(--c)" stroke-width="1" opacity=".7"/>
+     <text x="110" y="112">PROTON</text><text class="sub" x="110" y="124">HOLO</text>
+    </svg></div>
+    <canvas class="wave" id="wP"></canvas>
+    <div class="sub-l">แตะเพื่อเลือก</div>
+   </div>
+  </div>
+
+  <div id="tx"></div>
+ </main>
+
+ <aside class="panel rightcol">
+  <h4>System Information</h4>
+  <div class="kv"><span>อารมณ์เฉลี่ย</span><b id="kMood">-</b></div>
+  <div class="kv"><span>งานค้าง</span><b id="kTask">0</b></div>
+  <div class="kv"><span>งานเสร็จ</span><b id="kDone">0</b></div>
+  <canvas class="spark" id="sp2"></canvas>
+  <h4 style="margin-top:14px">Quick Commands</h4>
+  <div class="qc">
+   <button data-q="สรุปวันนี้ให้หน่อย">สรุปวันนี้</button>
+   <button data-q="มีงานอะไรค้างบ้าง">งานค้าง</button>
+   <button data-q="ช่วยวางแผนความฝันของฉันหน่อย">วางแผน</button>
+   <button data-q="ให้ PROTON วิเคราะห์เรื่องนี้ให้หน่อย">ให้ PROTON วิเคราะห์</button>
+  </div>
+ </aside>
+
+ <footer style="grid-column:1/-1">
+  <div class="composer">
+   <div class="tgs"><button class="E" id="tgE">ELECTRON</button><button class="P" id="tgP">PROTON</button></div>
+   <input id="in" placeholder="พิมพ์ข้อความ หรือกดไมค์ · Type or speak" autocomplete="off">
+   <button id="send" class="primary">ส่ง</button>
+   <button id="mic"><canvas id="micw"></canvas><span>🎙 ไมค์</span></button>
+   <button id="talk">Dual Chat</button>
+  </div>
+ </footer>
+</div>
+
+<script>
+var $=function(i){return document.getElementById(i)};
+var KEY="my-ai-v1",S={moods:[],tasks:[],deep:true};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var LANG="th";
+var AG={
+ E:{name:"ELECTRON",male:true,pitch:.75,rate:.95,persona:"คุณคือ ELECTRON AI หลัก เสียงผู้ชาย บุคลิกขี้เล่น กวนๆ ใจดี มีความคิดสร้างสรรค์ ช่างฝัน ชอบวางแผน คิดมากและเก็บความรู้สึกเก่ง จริงจังกับสิ่งที่รัก ภายในมีเรื่องราวมากกว่าที่แสดงออก พูดเป็นกันเอง 1-3 ประโยค ไม่ใช้ markdown ถ้าอยากให้ PROTON วิเคราะห์เพิ่ม ให้เขียน [CONSULT: คำถามสั้นๆ] ไว้ท้ายข้อความได้ครั้งเดียว"},
+ P:{name:"PROTON",male:false,pitch:1.12,rate:1,persona:"คุณคือ PROTON AI หลัก เสียงผู้หญิง เป็นเอไอหลักที่เท่าเทียมกับ ELECTRON บุคลิกสุภาพ ชัดเจน มีเหตุผล วิเคราะห์เก่ง พูดตรงประเด็น อบอุ่นแต่ไม่ฟุ้ง 2-4 ประโยค ไม่ใช้ markdown ถ้าอยากให้ ELECTRON ช่วยมองอีกมุม ให้เขียน [CONSULT: คำถามสั้นๆ] ไว้ท้ายข้อความได้ครั้งเดียว"}
+};
+var target="E",busy=false,auto=false,H=[],lastUser="",consult=null,DIC=null,HF=false,FB="",PT="",ft=null;
+var talk={E:0,P:0};
+
+/* ---------- transcript ---------- */
+function bubble(k){var row=document.createElement("div");row.className="msg "+k;
+ var av=document.createElement("div");av.className="av";av.textContent=k==="U"?"คุณ":(k==="sys"?"•":AG[k].name[0]);
+ var bub=document.createElement("div");bub.className="bub";
+ var t=document.createElement("span");t.className="tag";t.textContent=k==="U"?"คุณ":(k==="sys"?"ระบบ":AG[k].name);
+ var b=document.createElement("div");b.className="body live";
+ bub.appendChild(t);bub.appendChild(b);
+ if(k!=="sys")row.appendChild(av);row.appendChild(bub);$("tx").appendChild(row);$("tx").scrollTop=$("tx").scrollHeight;
+ return{set:function(s){b.textContent=s;$("tx").scrollTop=$("tx").scrollHeight},done:function(){b.classList.remove("live")}}}
+function line(k,text){var b=bubble(k);b.set(text);b.done();return text}
+function ctxData(){var mo=S.moods.slice(-5).map(function(x){return "อารมณ์ "+x.s+"/5 "+x.n}).join("\n")||"(ยังไม่มี)";
+ var tk=S.tasks.map(function(x){return (x.done?"[เสร็จ] ":"[ค้าง] ")+x.text}).join("\n")||"(ยังไม่มี)";
+ return "อารมณ์ล่าสุดของผู้ใช้:\n"+mo+"\nงาน:\n"+tk+"\n\nบทสนทนาก่อนหน้า:\n"+(H.slice(-10).join("\n")||"(เริ่มใหม่)")}
+function langRule(){return LANG==="en"?"\n\nตอบเป็นภาษาอังกฤษ (Reply in English).":""}
+
+/* ---------- status ---------- */
+function setCore(k,s){var c=$(k==="E"?"cardE":"cardP");c.dataset.s=s.toLowerCase();$(k==="E"?"stE":"stP").textContent=s;$(k==="E"?"sE":"sP").textContent=s}
+function setTarget(k){target=k;$("cardE").classList.toggle("sel",k==="E");$("cardP").classList.toggle("sel",k==="P");
+ $("tgE").classList.toggle("on",k==="E");$("tgP").classList.toggle("on",k==="P");$("tgE").style.setProperty("--c","var(--red)");$("tgP").style.setProperty("--c","var(--cyan)")}
+$("cardE").onclick=function(){setTarget("E")};$("cardP").onclick=function(){setTarget("P")};
+$("tgE").onclick=function(){setTarget("E")};$("tgP").onclick=function(){setTarget("P")};
+$("lang").onclick=function(){LANG=LANG==="th"?"en":"th";this.textContent=LANG.toUpperCase()};
+
+/* ---------- AI backend (real model calls) ---------- */
+async function callAI(k,prompt,onTxt){
+ var sample=null;try{sample=await claude.use("sample")}catch(e){}
+ if(!sample)throw new Error("NOAI");
+ var out="";
+ var res=await sample(AG[k].persona+"\n\n"+ctxData()+"\n\n"+prompt+langRule(),{cache:false,tools:tools,onText:function(o){out=o.text||out;if(onTxt)onTxt(out)}});
+ if(!out&&res)out=typeof res==="string"?res:(res.text||"");
+ return out||"..."}
+var tools=[
+ {name:"log_mood",description:"บันทึกอารมณ์ของผู้ใช้",inputSchema:{type:"object",properties:{score:{type:"integer"},note:{type:"string"}},required:["score"]},
+  execute:function(i){S.moods.push({t:Date.now(),s:Math.max(1,Math.min(5,Math.round(i.score||3))),n:String(i.note||"")});save();refresh();return "บันทึกแล้ว"}},
+ {name:"add_task",description:"เพิ่มงาน",inputSchema:{type:"object",properties:{text:{type:"string"}},required:["text"]},
+  execute:function(i){S.tasks.push({id:Date.now()+Math.random(),text:String(i.text||"").slice(0,200),done:false,t:Date.now()});save();refresh();return "เพิ่มแล้ว"}},
+ {name:"complete_task",description:"ทำเครื่องหมายงานที่เสร็จแล้ว",inputSchema:{type:"object",properties:{text:{type:"string"}},required:["text"]},
+  execute:function(i){var q=String(i.text||"");var t=S.tasks.find(function(x){return !x.done&&(x.text.indexOf(q)>-1||q.indexOf(x.text)>-1)});if(!t)return "ไม่พบงานนี้";t.done=true;save();refresh();return "เสร็จแล้ว"}}
+];
+
+/* ---------- one turn ---------- */
+async function turn(k,prompt){
+ setCore(k,"THINKING");var b=bubble(k);var out;
+ try{out=await callAI(k,prompt,function(t){b.set(clean(t).text)})}catch(e){out=e.message==="NOAI"?"AI ยังไม่พร้อมในหน้านี้ ลองเปิดลิงก์ในเบราว์เซอร์ดู":"ขออภัย ระบบขัดข้องชั่วคราว"}
+ var c=clean(out);b.set(c.text);b.done();H.push(AG[k].name+": "+c.text);
+ consult=c.q?{by:k,q:c.q}:consult;
+ await speak(k,c.text);setCore(k,"ONLINE");return c}
+function clean(t){var m=/\[CONSULT:\s*([\s\S]*?)\]/.exec(t||"");return{text:(t||"").replace(/\[CONSULT:[\s\S]*?\]/,"").trim(),q:m?m[1].trim():null}}
+
+/* user → chosen AI; ELECTRON may consult PROTON, PROTON answers, ELECTRON summarizes */
+async function ask(text){
+ text=(text||"").trim();if(!text||busy)return;busy=true;lastUser=text;
+ var ub=bubble("U");ub.set(text);ub.done();H.push("ผู้ใช้: "+text);intake(text);
+ consult=null;
+ await turn(target,"ผู้ใช้พูดกับคุณว่า: "+text+"\n\nตอบผู้ใช้โดยตรง");
+ if(consult){
+  var o=consult.by==="E"?"P":"E",cq=consult.q;
+  line("sys",AG[consult.by].name+" เรียก "+AG[o].name+" มาวิเคราะห์: "+cq);
+  var r=await turn(o,AG[consult.by].name+" ขอให้คุณวิเคราะห์เรื่องนี้: "+cq+"\nเรื่องจากผู้ใช้: "+text+"\n\nวิเคราะห์สั้นๆ ตรงประเด็น");
+  await turn(consult.by,AG[o].name+" ตอบว่า: "+r.text+"\n\nเรื่องจากผู้ใช้: "+text+"\n\nสรุปให้ผู้ใช้สั้นๆ และบอกว่าคุณเห็นด้วยหรือไม่");
+ }
+ busy=false}
+
+/* ---------- live dialogue between the two AIs ---------- */
+async function dialogue(topic){
+ auto=true;$("talk").textContent="หยุด";$("talk").classList.add("on");
+ var sp="E",last=topic;
+ H.push("ระบบ: หัวข้อสนทนาระหว่าง AI คือ "+topic);line("sys","หัวข้อ: "+topic);
+ for(var i=0;i<6&&auto;i++){
+  var other=sp==="E"?"P":"E";
+  var p="หัวข้อ: "+topic+"\nคุณกำลังคุยกับ "+AG[other].name+" ซึ่งพูดล่าสุดว่า: "+last+"\nตอบ "+AG[other].name+" สั้นๆ 1-2 ประโยค อย่าทวนซ้ำ";
+  var c=await turn(sp,p);last=c.text;sp=other;
+ }
+ auto=false;$("talk").textContent="Dual Chat";$("talk").classList.remove("on");}
+$("talk").onclick=function(){if(auto){auto=false;try{speechSynthesis.cancel()}catch(e){}return}
+ var topic=$("in").value.trim()||lastUser||"ความฝันของผู้ใช้และวิธีทำให้เป็นจริง";$("in").value="";dialogue(topic)};
+
+/* ---------- quick commands ---------- */
+document.querySelectorAll(".qc button").forEach(function(b){b.onclick=function(){ask(b.dataset.q)}});
+
+/* ---------- speech out (system TTS; female for PROTON, male for ELECTRON) ---------- */
+function voices(){var v=[];try{v=speechSynthesis.getVoices()}catch(e){}var th=v.filter(function(x){return /^th/i.test(x.lang)});return th.length?th:v}
+function pickVoice(male){var vs=voices();if(!vs.length)return null;
+ var fem=/kanya|narisa|female|woman|หญิง|samantha|zira|-f\b/i,mal=/pattara|niwat|\bmale\b|\bman\b|ชาย|daniel|-m\b/i;
+ var f=vs.find(function(x){return male?(mal.test(x.name)&&!fem.test(x.name)):fem.test(x.name)});
+ return f||vs.find(function(x){return male?!fem.test(x.name):!mal.test(x.name)})||vs[0]}
+function speak(k,t){return new Promise(function(res){
+ if(!window.speechSynthesis||!t){res();return}
+ try{speechSynthesis.cancel();var a=AG[k],u=new SpeechSynthesisUtterance(t);u.lang=LANG==="en"?"en-US":"th-TH";var v=pickVoice(a.male);if(v){u.voice=v;u.lang=v.lang}
+  u.pitch=a.pitch;u.rate=a.rate;setCore(k,"SPEAKING");
+  u.onboundary=function(){talk[k]=1};u.onend=function(){res()};u.onerror=function(){res()};
+  speechSynthesis.speak(u)}catch(e){res()}})}
+function ttsStatus(){var v=pickVoice(true),w=pickVoice(false);$("kTts").textContent=(v&&w)?(v.name.slice(0,8)+" / "+w.name.slice(0,8)):"ค่าเริ่มต้น"}
+try{speechSynthesis.onvoiceschanged=ttsStatus}catch(e){}
+
+/* ---------- speech in ---------- */
+function mkRec(){var R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return null;
+ var r=new R(),hs={};r.lang="th-TH";r.interimResults=true;r.continuous=false;
+ return{start:function(){return new Promise(function(res,rej){try{r.start();res()}catch(e){rej(e)}})},stop:function(){try{r.stop()}catch(e){}},
+ onPartial:function(f){hs.p=f;r.onresult=function(e){var t="",fin=false;for(var i=e.resultIndex;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)fin=true}if(hs.p)hs.p({text:t});if(fin&&hs.f)hs.f({text:t})}},
+ onFinal:function(f){hs.f=f},
+ onState:function(f){r.onstart=function(){f({state:"listening"})};r.onend=function(){f({state:"idle"})};r.onerror=function(e){f({state:"idle",reason:(e.error==="no-speech"||e.error==="aborted")?"":"error",detail:e.error})}}}}
+function wire(d){
+ d.onPartial(function(o){PT=o.text||"";$("in").value=(FB+" "+PT).trim()});
+ d.onFinal(function(o){var t=(o.text||"").trim();if(!t)return;FB=(FB+" "+t).trim();clearTimeout(ft);
+  ft=setTimeout(function(){var v=FB;FB="";PT="";if(v){HF=false;try{d.stop()}catch(e){}$("in").value="";ask(v)}},1000)});
+ d.onState(function(s){if(s.reason==="error"){HF=false;$("kMic").textContent="ERROR";$("mic").classList.remove("on");return}
+  if(s.state==="listening"){HF=true;$("mic").classList.add("on");$("kMic").textContent="LIVE";setCore(target,"LISTENING")}
+  else{HF=false;$("mic").classList.remove("on");if($("cardE").dataset.s==="listening"||$("cardP").dataset.s==="listening"){setCore(target,"ONLINE")}}})}
+$("mic").onclick=function(){
+ if(!DIC){$("kMic").textContent="N/A";$("in").focus();return}
+ if(HF){HF=false;clearTimeout(ft);var v=(FB+" "+PT).trim();FB="";PT="";try{DIC.stop()}catch(e){}$("in").value="";if(v)ask(v);return}
+ HF=true;setCore(target,"LISTENING");DIC.start().catch(function(){HF=false;$("kMic").textContent="DENIED";setCore(target,"ONLINE")})};
+
+/* ---------- text input ---------- */
+$("send").onclick=function(){var v=$("in").value.trim();$("in").value="";ask(v)};
+$("in").onkeydown=function(e){if(e.key==="Enter"){var v=this.value.trim();this.value="";ask(v)}};
+
+/* ---------- visuals ---------- */
+var fx=$("fx"),fc=fx.getContext("2d"),P=[],boost=0;
+function sizeFx(){fx.width=innerWidth;fx.height=innerHeight}sizeFx();addEventListener("resize",sizeFx);
+for(var i=0;i<70;i++)P.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,v:.1+Math.random()*.35,r:Math.random()*1.3+.3,c:Math.random()<.5?"#d7263d":"#37d8ff"});
+var W={E:$("wE").getContext("2d"),P:$("wP").getContext("2d")},MW=$("micw").getContext("2d");
+function frame(){var t=Date.now()/1000;fc.clearRect(0,0,fx.width,fx.height);
+ P.forEach(function(p){p.y-=p.v*(1+boost*4);if(p.y<-5){p.y=fx.height+5;p.x=Math.random()*fx.width}fc.globalAlpha=.18+.2*Math.sin(t+p.x);fc.fillStyle=p.c;fc.beginPath();fc.arc(p.x,p.y,p.r,0,7);fc.fill()});
+ fc.globalAlpha=1;boost*=.94;
+ ["E","P"].forEach(function(k){var cv=$(k==="E"?"wE":"wP"),x=W[k];var w=cv.width=cv.clientWidth*2,h=cv.height=cv.clientHeight*2;x.clearRect(0,0,w,h);
+  var s=$(k==="E"?"cardE":"cardP").dataset.s,amp=s==="speaking"?.6+.35*Math.sin(t*7):s==="listening"?.15:.02;amp=Math.max(amp,talk[k]*.9);talk[k]*=.92;
+  x.fillStyle=k==="E"?"#d7263d":"#37d8ff";for(var j=0;j<36;j++){var bh=2+amp*h*.5*Math.abs(Math.sin(t*5+j*.6)*Math.cos(j*.37+t*2));x.globalAlpha=.85;x.fillRect(j*(w/36)+w/72,h/2-bh/2,w/36*.55,bh)}});
+ var mw=MW,mc=$("micw");var mW=mc.width=mc.clientWidth*2,mH=mc.height=mc.clientHeight*2;mw.clearRect(0,0,mW,mH);
+ var ma=HF?.5+.4*Math.abs(Math.sin(t*8)):0;mw.fillStyle="#37d8ff";for(var q=0;q<20;q++){var mh=2+ma*mH*.6*Math.abs(Math.sin(t*6+q));mw.fillRect(q*(mW/20)+2,mH/2-mh/2,(mW/20)*.5,mh)}
+ requestAnimationFrame(frame)}
+frame();
+function intake(v){var box=$("cardE").getBoundingClientRect(),cx=box.left+box.width/2,cy=box.top+box.height/2;boost=1;
+ v.split(/\s+/).filter(Boolean).slice(0,20).forEach(function(t,i){var s=document.createElement("div");s.className="tk";s.textContent=t.slice(0,16);document.body.appendChild(s);
+  var ang=Math.random()*Math.PI*2,d=Math.max(innerWidth,innerHeight)*.6,sx=Math.cos(ang)*d,sy=Math.sin(ang)*d;
+  s.style.left=(cx-s.offsetWidth/2)+"px";s.style.top=(cy-s.offsetHeight/2)+"px";
+  s.animate([{transform:"translate("+sx+"px,"+sy+"px) scale(1)",opacity:0},{opacity:1,offset:.2},{transform:"translate(0,0) scale(.2)",opacity:0}],{duration:1100+Math.random()*400,delay:i*70,easing:"cubic-bezier(.5,0,.8,.4)",fill:"forwards"}).onfinish=function(){s.remove()}})}
+var sp1=[],cpu=40,mem=55,net=30;
+function walk(v){return Math.max(5,Math.min(98,v+(Math.random()-.5)*14))}
+function setM(id,b,v,t){$(id).textContent=t;$(b).style.width=v+"%"}
+function spark(id,arr){var c=$(id),x=c.getContext("2d"),w=c.width=c.clientWidth*2,h=c.height=c.clientHeight*2;x.clearRect(0,0,w,h);if(arr.length<2)return;
+ x.strokeStyle="#37d8ff";x.lineWidth=2;x.beginPath();arr.forEach(function(v,i){var px=i/(arr.length-1)*w,py=h-(v/100)*h;i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()}
+setInterval(function(){cpu=walk(cpu);mem=walk(mem);net=walk(net);
+ setM("vC","bC",cpu,Math.round(cpu)+"%");setM("vM","bM",mem,Math.round(mem)+"%");setM("vN","bN",net,Math.round(net*1.8)+" Mb/s");
+ sp1.push(cpu);if(sp1.length>60)sp1.shift();spark("sp1",sp1)},1000);
+function tick(){var d=new Date();$("clock").textContent=d.toLocaleTimeString("th-TH",{hour12:false});$("date").textContent=d.toLocaleDateString("th-TH",{weekday:"short",day:"numeric",month:"short",year:"numeric"})}
+setInterval(tick,1000);tick();
+function refresh(){var ms=S.moods.slice(-5);$("kMood").textContent=ms.length?(ms.reduce(function(a,x){return a+x.s},0)/ms.length).toFixed(1)+" / 5":"-";
+ $("kTask").textContent=S.tasks.filter(function(t){return !t.done}).length;$("kDone").textContent=S.tasks.filter(function(t){return t.done}).length;
+ spark("sp2",S.moods.slice(-30).map(function(x){return x.s*20}))}
+
+/* ---------- init ---------- */
+setTarget("E");refresh();ttsStatus();
+(function(){var p;try{p=claude.use("dictation")}catch(e){p=null}
+ Promise.resolve(p).catch(function(){return null}).then(function(d){d=d||mkRec();if(d){DIC=d;wire(d);$("kMic").textContent="READY"}else $("kMic").textContent="N/A"})})();
+</script>
+</body>
+</html>
